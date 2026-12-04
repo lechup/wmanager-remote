@@ -35,6 +35,7 @@ jobs:
           path: |
             out/*.deb
             out/*.sha256
+            out/parts-*.txt
 
   windows:
     name: Windows, build ${{ matrix.run }}
