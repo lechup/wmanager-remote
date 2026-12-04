@@ -48,7 +48,7 @@ git remote add upstream https://github.com/rustdesk/rustdesk.git
 git fetch upstream tag <tag>
 git merge <tag>
 git rm -r -f -q --ignore-unmatch .github/workflows .github/actions .github/requirements .github/ISSUE_TEMPLATE \
-    .github/FUNDING.yml .github/pull_request_template.md docs/SECURITY.md 'docs/CONTRIBUTING*.md' \
+    .github/FUNDING.yml .github/pull_request_template.md 'docs/SECURITY*.md' 'docs/CONTRIBUTING*.md' \
     'docs/CODE_OF_CONDUCT*.md'
 git commit
 git submodule update --init
@@ -56,7 +56,7 @@ git submodule update --init
 
 ## Security
 
-Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says; not in a public issue.
+Report a vulnerability privately, not in a public issue: see [SECURITY.md](SECURITY.md).
 
 ## License
 
