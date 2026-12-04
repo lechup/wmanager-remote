@@ -79,7 +79,10 @@ Invoke-Native 'cargo fetch' { cargo fetch --locked }
 $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
 $mozjpeg = Get-ChildItem -Directory "$cargoHome\registry\src\*\mozjpeg-sys-2.2.2" | Select-Object -First 1
 Push-Location $mozjpeg.FullName
-Invoke-Native 'mozjpeg-sys patch' { git apply "$root\wmanager\build\mozjpeg-sys-sorted.patch" }
+# The checkout's patch has CRLF line ends (Git for Windows), the crate's sources LF
+$lf = "$tools\mozjpeg-sys-sorted.patch"
+[IO.File]::WriteAllText($lf, ([IO.File]::ReadAllText("$root\wmanager\build\mozjpeg-sys-sorted.patch") -replace "`r`n", "`n"))
+Invoke-Native 'mozjpeg-sys patch' { git apply $lf }
 Pop-Location
 
 # The program (build-for-windows-flutter, x64)

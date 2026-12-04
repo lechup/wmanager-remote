@@ -1180,7 +1180,8 @@ def md5_file(fn):
 
 def md5_file_folder(base_dir):
     base_path = Path(base_dir)
-    for file in base_path.rglob('*'):
+    # wmanager remote: in name order, not the directory's (which depends on the file system), for the same bytes
+    for file in sorted(base_path.rglob('*')):
         if file.is_file() and 'DEBIAN' not in file.parts:
             relative_path = file.relative_to(base_path)
             md5_file(str(relative_path))
