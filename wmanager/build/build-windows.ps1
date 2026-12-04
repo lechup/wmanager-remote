@@ -27,6 +27,10 @@ function Get-Checked([string]$Url, [string]$File, [string]$Sha256) {
 Set-Location $root
 $env:SOURCE_DATE_EPOCH = (git log -1 --format=%ct)
 $env:CARGO_INCREMENTAL = '0'
+# No time in the programs: MSVC's compiler and linker read CL and LINK, so this reaches Rust's linking, Flutter's
+# runner and plugins (CMake) and WindowInjection.dll (MSBuild); /Brepro puts a hash where a PE file has a time
+$env:CL = '/Brepro'
+$env:LINK = '/Brepro'
 
 # Rust 1.75.0
 Invoke-Native 'rustup' { rustup toolchain install 1.75.0 --profile minimal --component rustfmt }
