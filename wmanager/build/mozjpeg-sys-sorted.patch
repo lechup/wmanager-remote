@@ -1,0 +1,17 @@
+--- a/src/build.rs
++++ b/src/build.rs
+@@ -374,9 +374,11 @@
+     n.include(&simd_arch_dir);
+     n.include(simd_dir.join("nasm"));
+     n.include(vendor_dir.join("win"));
+-    for entry in fs::read_dir(simd_arch_dir).expect("simd subdir missing") {
+-        let entry = entry.unwrap();
+-        let path = entry.path();
++    // wmanager remote: the files in name order, not the directory's (which depends on the file system)
++    let mut paths: Vec<PathBuf> = fs::read_dir(simd_arch_dir).expect("simd subdir missing")
++        .map(|entry| entry.unwrap().path()).collect();
++    paths.sort();
++    for path in paths {
+         let included = path.extension().map_or(false, |e| e == "asm");
+         let excluded = path.file_name().map_or(true, |f| dont_compile.iter().any(|&e| e == f));
+         if included && !excluded {

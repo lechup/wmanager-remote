@@ -27,8 +27,6 @@ function Get-Checked([string]$Url, [string]$File, [string]$Sha256) {
 Set-Location $root
 $env:SOURCE_DATE_EPOCH = (git log -1 --format=%ct)
 $env:CARGO_INCREMENTAL = '0'
-# 4 jobs: above 4, mozjpeg-sys (camera support) orders its assembly objects differently from run to run
-$env:CARGO_BUILD_JOBS = '4'
 # No time in the programs: MSVC's compiler and linker read CL and LINK, so this reaches Rust's linking, Flutter's
 # runner and plugins (CMake) and WindowInjection.dll (MSBuild); /Brepro puts a hash where a PE file has a time
 $env:CL = '/Brepro'
@@ -74,6 +72,15 @@ Invoke-Native 'bridge' {
     flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs --dart-output ./flutter/lib/generated_bridge.dart `
         --c-output ./flutter/macos/Runner/bridge_generated.h
 }
+
+# mozjpeg-sys (camera support) takes its assembly files in the directory order, which depends on the file system:
+# patched to take them sorted
+Invoke-Native 'cargo fetch' { cargo fetch --locked }
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+$mozjpeg = Get-ChildItem -Directory "$cargoHome\registry\src\*\mozjpeg-sys-2.2.2" | Select-Object -First 1
+Push-Location $mozjpeg.FullName
+Invoke-Native 'mozjpeg-sys patch' { git apply "$root\wmanager\build\mozjpeg-sys-sorted.patch" }
+Pop-Location
 
 # The program (build-for-windows-flutter, x64)
 Invoke-Native 'build.py' { python .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram }

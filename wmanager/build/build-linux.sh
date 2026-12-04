@@ -38,8 +38,11 @@ flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs --dart-output ./fl
     --c-output ./flutter/macos/Runner/bridge_generated.h > /tmp/bridge.txt 2>&1 || { tail -40 /tmp/bridge.txt; exit 1; }
 # The library only as a cdylib, then the library and the package (flutter-build.yml, build-rustdesk-linux)
 sed -i "s/\[\"cdylib\", \"staticlib\", \"rlib\"\]/[\"cdylib\"]/g" Cargo.toml
-# 4 jobs: above 4, mozjpeg-sys (camera support) orders its assembly objects differently from run to run
-cargo build --locked --jobs 4 --lib --features hwcodec,flutter,unix-file-copy-paste --release
+# mozjpeg-sys (camera support) takes its assembly files in the directory order, which depends on the file system:
+# patched to take them sorted
+cargo fetch --locked > /dev/null
+patch -s -p1 -d "$(ls -d "$CARGO_HOME"/registry/src/*/mozjpeg-sys-2.2.2)" < wmanager/build/mozjpeg-sys-sorted.patch
+cargo build --locked --lib --features hwcodec,flutter,unix-file-copy-paste --release
 # The parts that go into the library, to find one that differs between builders: vcpkg libraries, C/C++ archives
 # that crates build, the crates compiled
 (cd /opt/vcpkg/installed && find . -name "*.a" -print0 | sort -z | xargs -0 sha256sum) > /out/parts-vcpkg.txt
