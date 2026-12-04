@@ -31,6 +31,8 @@ $env:CARGO_INCREMENTAL = '0'
 # runner and plugins (CMake) and WindowInjection.dll (MSBuild); /Brepro puts a hash where a PE file has a time
 $env:CL = '/Brepro'
 $env:LINK = '/Brepro'
+# The build date from SOURCE_DATE_EPOCH, not the clock (hbb_common is RustDesk's submodule: patched here)
+Invoke-Native 'build date patch' { git -C "$root\libs\hbb_common" apply "$root\wmanager\build\hbb_common-build-date.patch" }
 
 # Rust 1.75.0
 Invoke-Native 'rustup' { rustup toolchain install 1.75.0 --profile minimal --component rustfmt }

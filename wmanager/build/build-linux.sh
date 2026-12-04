@@ -30,6 +30,8 @@ docker run --rm -v "$work/src:/in:ro" -v "$out:/out" -e SOURCE_DATE_EPOCH="$epoc
     -e HOST_GID="$(id -g)" "$image" bash -euo pipefail -c '
 cp -a /in /src && cd /src
 export CARGO_INCREMENTAL=0
+# The build date from SOURCE_DATE_EPOCH, not the clock (hbb_common is RustDesk's submodule: patched here)
+patch -s -p1 -d libs/hbb_common < wmanager/build/hbb_common-build-date.patch
 # The bridge between Rust and Flutter (bridge.yml)
 (cd flutter && flutter pub get > /dev/null)
 flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs --dart-output ./flutter/lib/generated_bridge.dart \

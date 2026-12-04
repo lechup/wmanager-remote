@@ -1,0 +1,17 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 5039545..faf2ae5 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -238,7 +238,11 @@ pub fn gen_version() {
+         }
+     }
+     // generate build date
+-    let build_date = format!("{}", chrono::Local::now().format("%Y-%m-%d %H:%M"));
++    // wmanager remote: the commit's time when SOURCE_DATE_EPOCH gives it (reproducible builds), else now
++    let build_date = match std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.parse::<i64>().ok()) {
++        Some(t) => chrono::DateTime::from_timestamp(t, 0).unwrap().format("%Y-%m-%d %H:%M").to_string(),
++        None => format!("{}", chrono::Local::now().format("%Y-%m-%d %H:%M")),
++    };
+     file.write_all(
+         format!("#[allow(dead_code)]\npub const BUILD_DATE: &str = \"{build_date}\";\n").as_bytes(),
+     )
