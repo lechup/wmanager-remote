@@ -27,6 +27,8 @@ function Get-Checked([string]$Url, [string]$File, [string]$Sha256) {
 Set-Location $root
 $env:SOURCE_DATE_EPOCH = (git log -1 --format=%ct)
 $env:CARGO_INCREMENTAL = '0'
+# 4 jobs: above 4, mozjpeg-sys (camera support) orders its assembly objects differently from run to run
+$env:CARGO_BUILD_JOBS = '4'
 # No time in the programs: MSVC's compiler and linker read CL and LINK, so this reaches Rust's linking, Flutter's
 # runner and plugins (CMake) and WindowInjection.dll (MSBuild); /Brepro puts a hash where a PE file has a time
 $env:CL = '/Brepro'
