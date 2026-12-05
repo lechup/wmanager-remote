@@ -4,8 +4,11 @@
 # everything pinned: Rust 1.75.0, Flutter 3.24.5 and RustDesk's own Flutter engine by checksum, vcpkg by commit,
 # WindowInjection.dll (privacy mode) built from its commit. Left out: RustDesk's prebuilt virtual display and printer
 # drivers (binaries of RustDesk's, for features to decide on).
-# Usage: wmanager\build\build-windows.ps1 <out-folder>   (LLVM 15 installed, LIBCLANG_PATH set; git, python, rustup)
-param([Parameter(Mandatory)][string]$Out)
+# Trial 7: with -IddDriver, the folder of RustDeskIddDriver's signed package (build-idd.ps1) goes next to rustdesk.exe
+# as RustDeskIddDriver\, where RustDesk installs the driver from (DRIVER_INSTALL_PATH of libs/virtual_display).
+# Usage: wmanager\build\build-windows.ps1 <out-folder> [-IddDriver <package-folder>]
+#        (LLVM 15 installed, LIBCLANG_PATH set; git, python, rustup)
+param([Parameter(Mandatory)][string]$Out, [string]$IddDriver)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -103,6 +106,14 @@ Invoke-Native 'msbuild' {
         -p:TargetVersion=Windows10 -nologo -v:minimal
 }
 Copy-Item "$tools\TopMostWindow\WindowInjection\x64\Release\WindowInjection.dll" $program
+
+# RustDeskIddDriver's package (trial 7)
+if ($IddDriver) {
+    foreach ($f in 'RustDeskIddDriver.inf', 'RustDeskIddDriver.dll', 'RustDeskIddDriver.cat') {
+        if (-not (Test-Path "$IddDriver\$f")) { throw "$IddDriver has no $f" }
+    }
+    Copy-Item -Recurse $IddDriver "$program\RustDeskIddDriver"
+}
 
 # What came out: each file's SHA-256, and the size
 $lines = Get-ChildItem $program -Recurse -File | Sort-Object FullName | ForEach-Object {

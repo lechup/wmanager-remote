@@ -1,85 +1,78 @@
-# wmanager remote, trial 1: the fork's build. Each platform built twice from the same commit, on fresh runners, and
-# the files compared: the same bytes or not. The only workflow of this repository (RustDesk's are removed).
-name: Build (trial 1)
+# wmanager remote, trial 7: RustDeskIddDriver built from its source and signed with a throwaway certificate (twice,
+# on fresh runners, its unsigned files compared), and the Windows program with privacy mode 2 on it (IDD_IMPL) and
+# the driver's package next to rustdesk.exe. The only workflow of this repository (RustDesk's are removed).
+name: Build (trial 7, RustDeskIddDriver)
 
 on:
   workflow_dispatch:
   push:
-    branches: [trial/build]
+    branches: [trial/idd]
 
 permissions:
   contents: read
 
 jobs:
-  linux:
-    name: Linux, build ${{ matrix.run }}
-    runs-on: ubuntu-22.04
-    timeout-minutes: 300
+  driver:
+    name: RustDeskIddDriver, build ${{ matrix.run }}
+    runs-on: windows-2022
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         run: [1, 2]
     steps:
-      - name: Room for the image
-        run: sudo rm -rf /opt/ghc /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL && df -h /
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          submodules: true
-      - name: Build
-        run: wmanager/build/build-linux.sh "$GITHUB_SHA" out
-      - name: Sizes
-        run: du -sh out/bundle out/*.deb
+      - name: Build and sign
+        shell: pwsh
+        run: wmanager\build\build-idd.ps1 -Out out
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: linux-${{ matrix.run }}
-          path: |
-            out/*.deb
-            out/*.sha256
-            out/parts-*.txt
+          name: idd-driver-${{ matrix.run }}
+          path: out
+
+  compare:
+    name: The same bytes? (unsigned driver)
+    needs: driver
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - name: Compare
+        run: |
+          cat idd-driver-1/toolchain.txt idd-driver-1/inf-stamp.txt idd-driver-1/certificate.txt
+          if diff idd-driver-1/unsigned.sha256 idd-driver-2/unsigned.sha256; then
+            echo "same: unsigned.sha256 ($(wc -l < idd-driver-1/unsigned.sha256) files)"
+          else
+            echo "DIFFERENT: unsigned.sha256"
+          fi
 
   windows:
-    name: Windows, build ${{ matrix.run }}
+    name: Windows, with RustDeskIddDriver
+    needs: driver
     runs-on: windows-2022
     timeout-minutes: 300
-    strategy:
-      fail-fast: false
-      matrix:
-        run: [1, 2]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           submodules: true
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: idd-driver-1
+          path: idd
       - name: LLVM 15.0.6
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with:
           version: "15.0.6"
       - name: Build
         shell: pwsh
-        run: wmanager\build\build-windows.ps1 -Out out
+        run: wmanager\build\build-windows.ps1 -Out out -IddDriver idd\RustDeskIddDriver
+      - name: The driver's certificate
+        shell: pwsh
+        run: Copy-Item idd\RustDeskIddDriver.cer, idd\certificate.txt out\
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: windows-${{ matrix.run }}
+          name: windows-idd
           path: |
             out/rustdesk
+            out/*.cer
             out/*.sha256
             out/*.txt
-
-  compare:
-    name: The same bytes?
-    needs: [linux, windows]
-    if: always()
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-      - name: Compare
-        run: |
-          for p in linux windows; do
-            echo "== $p"
-            for f in $(cd "$p-1" && ls *.sha256); do
-              if diff "$p-1/$f" "$p-2/$f" > "$p-$f.diff"; then
-                echo "same: $f ($(wc -l < "$p-1/$f") lines)"
-              else
-                echo "DIFFERENT: $f"; cat "$p-$f.diff"
-              fi
-            done
-          done
