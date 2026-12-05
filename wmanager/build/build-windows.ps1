@@ -38,7 +38,9 @@ Invoke-Native 'build date patch' { git -C "$root\libs\hbb_common" apply "$root\w
 Invoke-Native 'rustup' { rustup toolchain install 1.75.0 --profile minimal --component rustfmt }
 Invoke-Native 'rustup default' { rustup default 1.75.0 }
 
-# Flutter 3.24.5, RustDesk's patch to its dropdown menu, RustDesk's own engine (its "main" release, 2024-12-01)
+# Flutter 3.24.5 and RustDesk's patch to its dropdown menu. Trial 8: Flutter's own engine, as `flutter precache`
+# fetches it, not RustDesk's (rustdesk/engine, flutter-3.24.4-fix-desktop-multi-window-plugin-crash: one line of
+# flutter_windows_engine.cc for flutter/flutter#155685, a crash when a window of desktop_multi_window is closed)
 Get-Checked 'https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.24.5-stable.zip' `
     "$tools\flutter.zip" 'b8a7485acd3c6fb23a76b7ac09f89e8d93d62fbff7147c6f5f8c5686d949eeac'
 Invoke-Native 'flutter unpack' { tar -xf "$tools\flutter.zip" -C $tools }
@@ -48,10 +50,9 @@ Invoke-Native 'git safe.directory' { git config --global --add safe.directory '*
 Invoke-Native 'flutter patch' { git -C $flutter apply "$root\.github\patches\flutter_3.24.4_dropdown_menu_enableFilter.diff" }
 Invoke-Native 'flutter config' { flutter config --no-analytics --no-cli-animations }
 Invoke-Native 'flutter precache' { flutter precache --windows --no-android --no-ios --no-web }
-Get-Checked 'https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip' "$tools\engine.zip" `
-    'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e'
-Expand-Archive "$tools\engine.zip" -DestinationPath "$tools\engine"
-Copy-Item -Force "$tools\engine\*" "$flutter\bin\cache\artifacts\engine\windows-x64-release\"
+# The engine the program carries, to tell the two apart on the test machine
+Get-FileHash -Algorithm SHA256 "$flutter\bin\cache\artifacts\engine\windows-x64-release\flutter_windows.dll" |
+    ForEach-Object { "flutter_windows.dll (Flutter's own engine): $($_.Hash.ToLower())" } | Tee-Object "$Out\engine.txt"
 
 # vcpkg at RustDesk's commit, its libraries static
 $env:VCPKG_ROOT = "$tools\vcpkg"
