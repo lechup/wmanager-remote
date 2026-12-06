@@ -92,9 +92,15 @@ lazy_static::lazy_static! {
     static ref MONITOR_INDICES: Mutex<HashSet<u32>> = Mutex::new(HashSet::new());
 }
 
+// The release build limits the DLL search to System32 (set_safe_load_dll in src/platform/windows.rs), so the
+// library is opened by its full path next to the executable; by its bare name it is never found (error 126).
 #[cfg(target_os = "windows")]
 fn get_lib_name() -> String {
-    format!("{}.dll", LIB_NAME_VIRTUAL_DISPLAY)
+    let name = format!("{}.dll", LIB_NAME_VIRTUAL_DISPLAY);
+    match std::env::current_exe() {
+        Ok(exe) => exe.with_file_name(&name).to_string_lossy().into_owned(),
+        Err(_) => name,
+    }
 }
 
 #[cfg(target_os = "linux")]
